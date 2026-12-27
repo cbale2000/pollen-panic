@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#13223d">
+<meta name="description" content="Pollen Panic: tap the pollen before it floats away. A mini-game from FTC team 10180 BrainSTEM.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pollen Panic">
+<title>Pollen Panic</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg id="hexes" aria-hidden="true"></svg>
+  <canvas id="field"></canvas>
+
+  <!-- Score and time while playing -->
+  <div id="hud" hidden>
+    <div><div class="kicker">Score</div><div id="hud-score" class="h big">0</div></div>
+    <div class="mid"><div id="hud-level" class="kicker small">Panic L1</div><button id="quit" class="quit" type="button">Quit</button></div>
+    <div class="right"><div class="kicker">Time</div><div id="hud-time" class="h">60</div></div>
+  </div>
+
+  <div id="count" class="h" hidden></div>
+
+  <!-- Start screen -->
+  <section id="ready" class="panel glass">
+    <div class="kicker small brand"><i>FIRST</i>&reg; Tech Challenge</div>
+    <img class="season" src="images/biobuzz.webp" alt="BIOBUZZ">
+    <h1 class="h title">Pollen <span id="mode-word">Panic</span></h1>
+    <div class="byline">By Team 10180 BrainSTEM</div>
+    <p id="intro" class="body"></p>
+    <div class="kicker small">Level</div>
+    <div id="levels" class="levels" role="group" aria-label="Level"></div>
+    <p id="level-desc" class="level-desc"></p>
+    <div id="legend" class="legend"></div>
+    <div class="legend-hint">Tap a ball to learn more</div>
+    <button id="start" class="btn">Start</button>
+    <div class="row">
+      <div class="kicker best">Your <span class="best-label">best</span> <span class="best-value">0</span></div>
+    </div>
+    <div class="row two">
+      <button class="btn ghost board-open">Leaderboard</button>
+      <button id="about-open" class="btn ghost">About</button>
+    </div>
+  </section>
+
+  <!-- About / credits -->
+  <section id="about" class="panel glass" hidden>
+    <div class="kicker small">About</div>
+    <h2 class="h title about-title">Pollen <span class="yellow">Panic</span></h2>
+    <div class="byline">By Team 10180 BrainSTEM</div>
+    <div class="about body">
+      <h3 class="kicker small">The game</h3>
+      <p>Pollen Panic started as a mini-game on our pit kiosk at competitions. It's inspired by
+        <b>BIOBUZZ&trade;</b>, the 2026&ndash;2027 <i>FIRST</i>&reg; Tech Challenge game, where robots score pollen. Now you can play it anywhere.</p>
+      <a class="btn ghost small link" href="https://www.firstinspires.org/programs/ftc/game-and-season" target="_blank" rel="noopener">BIOBUZZ game info &#8599;</a>
+      <h3 class="kicker small">The team</h3>
+      <p><b>Team 10180 BrainSTEM</b> is a <i>FIRST</i>&reg; Tech Challenge robotics team from Hemlock Public Schools in Hemlock, Michigan, competing since 2015.</p>
+      <a class="btn small link" href="https://hemlockrobotics.hemlockps.com/" target="_blank" rel="noopener">Hemlock Robotics &#8599;</a>
+      <p class="credits"><span class="kicker small">Made by</span><br>Chris Bale &amp; Josh Bacon<br><span class="dim">with help from Claude</span></p>
+      <p class="fine">A fan-made game by Team 10180, not an official <i>FIRST</i> product. <i>FIRST</i>&reg;, <i>FIRST</i>&reg; Tech Challenge and BIOBUZZ&trade; are trademarks of <i>FIRST</i>.</p>
+    </div>
+    <button id="about-close" class="btn">Back</button>
+  </section>
+
+  <!-- End of round -->
+  <section id="over" class="panel glass" hidden>
+    <div id="over-title" class="kicker">Time!</div>
+    <div id="final" class="h final">0</div>
+    <div id="new-best" class="h new-best" hidden>&#127942; New personal best!</div>
+    <div class="kicker best white">Your <span class="best-label">best</span> <span class="best-value">0</span></div>
+
+    <div id="board-note" class="msg"></div>
+    <form id="post" class="post" hidden>
+      <div class="kicker small">Post to the leaderboard</div>
+      <div class="post-grid">
+        <label class="field">
+          <span class="lbl">Initials</span>
+          <input id="initials" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB" required>
+        </label>
+        <label class="field">
+          <span class="lbl">Program</span>
+          <select id="program">
+            <option value="FLL">FLL</option>
+            <option value="FTC" selected>FTC</option>
+            <option value="FRC">FRC</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="lbl">Team # <i>(optional)</i></span>
+          <input id="team" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="10180">
+        </label>
+      </div>
+      <button id="post-btn" class="btn small" type="submit">Post score</button>
+      <div id="post-msg" class="msg"></div>
+    </form>
+
+    <button id="again" class="btn">Play again</button>
+    <div class="row two">
+      <button class="btn ghost board-open">Leaderboard</button>
+      <button id="menu" class="btn ghost">Menu</button>
+    </div>
+  </section>
+
+  <!-- Global leaderboard -->
+  <section id="board" class="panel glass" hidden>
+    <div class="kicker small">Global</div>
+    <h2 class="h board-title">Leaderboard</h2>
+    <div id="tabs" class="tabs">
+      <button data-mode="panic" class="tab on">Panic</button>
+      <button data-mode="storm" class="tab" id="storm-tab" hidden>Storm</button>
+    </div>
+    <div id="lvl-tabs" class="chips">
+      <button data-level="1">L1</button><button data-level="2">L2</button><button data-level="3">L3</button><button data-level="4">L4</button><button data-level="5">L5</button><button data-level="all">All</button>
+    </div>
+    <div id="board-sub" class="board-sub"></div>
+    <ol id="board-list" class="board-list"></ol>
+    <div id="board-msg" class="msg"></div>
+    <button id="board-close" class="btn">Back</button>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
