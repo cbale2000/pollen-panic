@@ -211,3 +211,11 @@ body.storm .levels button.on, body.storm .levels button.on span { background: va
 .fs-btn:active { transform: scale(.94); }
 .fs-btn .fs-out, .fs-btn.on .fs-in { display: none; }
 .fs-btn.on .fs-out { display: block; }
+
+/* Sound + music switches, top-left of the start screen */
+.fs-btn.corner-l1 { right: auto; left: 10px; }
+.fs-btn.corner-l2 { right: auto; left: 10px; top: 60px; }
+.fs-btn .slash { display: none; }
+.fs-btn.off { color: #8597b0; }
+.fs-btn.off .slash { display: inline; }
+.fs-btn.off .wave { display: none; }

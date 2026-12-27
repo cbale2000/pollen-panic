@@ -11,6 +11,7 @@ There is nothing to build and no tools to install. These are plain files:
 | `index.html` | The page: menus and buttons |
 | `style.css` | Colours, fonts and layout |
 | `game.js` | The game itself (balls, scoring, Pollen Storm, leaderboard screens) |
+| `audio.js` | Sound effects and music, made live in the browser (no sound files) |
 | `config.js` | **The one setting you edit:** the leaderboard address |
 | `manifest.webmanifest`, `icons/` | Name and icon for "install to home screen" |
 | `sw.js` | Lets the game open without internet |
@@ -39,6 +40,13 @@ There is nothing to build and no tools to install. These are plain files:
   and stall. After 4 bounces (at most about 1.17× launch speed) a ball "escapes" and passes through the others. In Panic a
   bounced ball always keeps rising, so Panic never turns into Storm. These numbers are `BOUNCE_BOOST` and `MAX_BOUNCES` in
   `game.js`.
+- **Sound:** a soft pop on every tap, a happy two-note chirp for points, a sparkly run for gold, a low buzz for lost
+  points, a very quiet tick when balls bounce (at most every 70 ms), countdown beeps and a short "ta-da" at the end.
+  Background music is a retro MIDI-style arrangement of "Flight of the Bumblebee" (Rimsky-Korsakov, 1900, public
+  domain), written for this game: a string-like lead, plucked bass, chord stabs and light drums. It plays a short intro,
+  then a loop of about 32 seconds (the notes are the `INTRO` and `LOOP` lists in `audio.js`). The two buttons at the top-left of the start screen switch effects and music on or off; the
+  phone remembers. Phones only allow sound after the first tap. Volumes are `SFX_VOLUME` and `MUSIC_VOLUME` at the top of
+  `audio.js`; the music speed is `STEP`.
 - **Full screen:** the corner button on the start screen hides the browser bars on Android and computers (iPhone Safari
   doesn't allow it, so the button doesn't show there).
 - **Quit:** the Quit button at the top during a round (tap it twice) goes back to the start screen without saving.

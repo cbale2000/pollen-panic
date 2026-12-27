@@ -297,6 +297,7 @@
             a.vx += imp * mb * nx; a.vy += imp * mb * ny;
             b.vx -= imp * ma * nx; b.vy -= imp * ma * ny;
             kick(a, sa); kick(b, sb);
+            sound('bounce');
           }
         }
       }
@@ -411,11 +412,15 @@
     requestAnimationFrame(frame);
   }
 
+  // Sound lives in audio.js; this is a safe shortcut that does nothing if it isn't loaded.
+  const sound = (name, arg) => { if (window.PPAudio) window.PPAudio.sfx[name](arg); };
+
   // ---------- Tapping ----------
   canvas.addEventListener('pointerdown', (e) => {
     if (state !== 'play') return;
     e.preventDefault();
     const x = e.clientX / unit, y = e.clientY / unit;
+    sound('pop');
     let hit = null, bestD = Infinity;
     for (const b of balls) {
       const d = Math.hypot(b.x - x, b.y - y);
@@ -429,6 +434,7 @@
     pops.push({ x: hit.x, y: hit.y, t: 0, text: pts > 0 ? '+' + pts : String(pts), color: pts > 0 ? BALLS[hit.kind].color : COLORS.red });
     if (pops.length > 15) pops.shift();
     if (pts < 0 && navigator.vibrate) navigator.vibrate(35);
+    sound(pts < 0 ? 'bad' : hit.kind === 'gold' ? 'gold' : 'good');
   });
 
   // ---------- Screens ----------
@@ -537,6 +543,7 @@
       if (id !== roundId) return; // quit during the countdown
       countEl.hidden = false;
       countEl.textContent = n || 'GO!';
+      sound('count', n);
       countEl.classList.remove('go'); void countEl.offsetWidth; countEl.classList.add('go');
       if (n === 0) { state = 'play'; setTimeout(() => { countEl.hidden = true; }, 450); return; }
       n--;
@@ -553,6 +560,7 @@
 
   function endRound() {
     state = 'over';
+    sound('end');
     $('hud').hidden = true;
     const prev = bestOf(roundMode, roundLevel);
     const isBest = score > prev && score > 0;
@@ -760,6 +768,19 @@
   document.querySelectorAll('.board-open').forEach((b) => b.addEventListener('click', openBoard));
   $('board-close').addEventListener('click', () => show(boardFrom));
   $('about-open').addEventListener('click', () => show('about'));
+
+  // Sound and music switches (remembered on this phone).
+  function syncAudioBtns() {
+    const A = window.PPAudio;
+    if (!A) { $('sfx-btn').hidden = $('music-btn').hidden = true; return; }
+    $('sfx-btn').classList.toggle('off', !A.sfxOn);
+    $('sfx-btn').setAttribute('aria-label', A.sfxOn ? 'Sound effects on' : 'Sound effects off');
+    $('music-btn').classList.toggle('off', !A.musicOn);
+    $('music-btn').setAttribute('aria-label', A.musicOn ? 'Music on' : 'Music off');
+  }
+  $('sfx-btn').addEventListener('click', () => { window.PPAudio.setSfx(!window.PPAudio.sfxOn); syncAudioBtns(); });
+  $('music-btn').addEventListener('click', () => { window.PPAudio.setMusic(!window.PPAudio.musicOn); syncAudioBtns(); });
+  syncAudioBtns();
 
   // Full screen (Android and desktop browsers; iPhone Safari doesn't allow it, so the button hides).
   const fsBtn = $('fullscreen');

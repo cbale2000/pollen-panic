@@ -5,7 +5,7 @@ const CACHE = 'pollen-panic';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([
-    './', 'index.html', 'style.css', 'game.js', 'config.js', 'manifest.webmanifest',
+    './', 'index.html', 'style.css', 'game.js', 'audio.js', 'config.js', 'manifest.webmanifest',
     'fonts/archivo-black.woff2', 'fonts/source-sans-3.woff2', 'icons/icon-192.png', 'images/biobuzz.webp',
   ])).then(() => self.skipWaiting()));
 });
