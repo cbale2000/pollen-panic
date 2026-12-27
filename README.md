@@ -34,10 +34,13 @@ There is nothing to build and no tools to install. These are plain files:
   | 5 | Championship | The most pieces, fastest, bouncing, plus a crosswind |
 
   The numbers for each level are in the `LEVELS` list near the top of `game.js`.
-- **Bouncing (levels 4–5):** each bounce makes a ball 8% faster, and it never slows below its launch speed, so balls don't
-  clump up and stall. After 4 bounces, or once it is going 2.2× its launch speed, a ball "escapes" and passes through the
-  others. In Panic a bounced ball always keeps rising, so Panic never turns into Storm. These numbers are `BOUNCE_BOOST`,
-  `MAX_BOUNCES` and `ESCAPE_SPEED` in `game.js`.
+- **Bouncing (levels 4–5):** a bounce only changes a ball's direction, not its energy, so a big ball can't fling a small one
+  across the screen. Each bounce adds 4% speed and never leaves a ball slower than it launched, so balls don't clump up
+  and stall. After 4 bounces (at most about 1.17× launch speed) a ball "escapes" and passes through the others. In Panic a
+  bounced ball always keeps rising, so Panic never turns into Storm. These numbers are `BOUNCE_BOOST` and `MAX_BOUNCES` in
+  `game.js`.
+- **Full screen:** the corner button on the start screen hides the browser bars on Android and computers (iPhone Safari
+  doesn't allow it, so the button doesn't show there).
 - **Quit:** the Quit button at the top during a round (tap it twice) goes back to the start screen without saving.
 - **Pollen Storm** (secret): on the start screen, tap the gold ball in the legend 5 times within 3 seconds. (A single tap just shows its tip.)
   Do the same again to switch back. Once someone finds Storm, a Storm tab appears on their leaderboard screen.

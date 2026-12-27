@@ -239,14 +239,15 @@
   // different robots put different amounts of spin on the ball. Some spin each way.
   const SPIN_MIN = 0.12, SPIN_MAX = 0.5;
   const MENU_SPIN = 0.5;       // the floating balls behind the start screen spin slower
-  const BOUNCE_BOOST = 1.08;   // 8% faster after each bounce
-  const MAX_BOUNCES = 4;       // then the ball escapes
-  const ESCAPE_SPEED = 2.2;    // ...or once it is 2.2x its launch speed
+  // Bounces only change a ball's direction, not its energy: a big ball can't fling a small one.
+  // Each bounce adds a small boost (never slower than launch speed, so nothing stalls).
+  const BOUNCE_BOOST = 1.04;   // 4% faster after each bounce
+  const MAX_BOUNCES = 4;       // then the ball escapes (at most about 1.17x launch speed)
   const CELL = 120;            // grid size: each ball only checks its neighbours (fast on phones)
 
-  function kick(b) {
+  function kick(b, before) {
     const s = Math.hypot(b.vx, b.vy) || 1;
-    const target = Math.max(s * BOUNCE_BOOST, b.sp0);
+    const target = Math.max(before, b.sp0) * BOUNCE_BOOST;
     b.vx *= target / s; b.vy *= target / s;
     if (!storm) {
       // Panic: after a bounce a ball always keeps rising (at least ~20 degrees upward),
@@ -259,7 +260,7 @@
       }
     }
     b.bounces = (b.bounces || 0) + 1;
-    if (b.bounces >= MAX_BOUNCES || target > b.sp0 * ESCAPE_SPEED) b.ghost = true;
+    if (b.bounces >= MAX_BOUNCES) b.ghost = true;
   }
 
   function collide() {
@@ -291,10 +292,11 @@
             b.x += nx * push * (ma / tot); b.y += ny * push * (ma / tot);
             const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
             if (rel >= 0) continue; // already moving apart
+            const sa = Math.hypot(a.vx, a.vy), sb = Math.hypot(b.vx, b.vy);
             const imp = (2 * rel) / tot;
             a.vx += imp * mb * nx; a.vy += imp * mb * ny;
             b.vx -= imp * ma * nx; b.vy -= imp * ma * ny;
-            kick(a); kick(b);
+            kick(a, sa); kick(b, sb);
           }
         }
       }
@@ -758,6 +760,30 @@
   document.querySelectorAll('.board-open').forEach((b) => b.addEventListener('click', openBoard));
   $('board-close').addEventListener('click', () => show(boardFrom));
   $('about-open').addEventListener('click', () => show('about'));
+
+  // Full screen (Android and desktop browsers; iPhone Safari doesn't allow it, so the button hides).
+  const fsBtn = $('fullscreen');
+  const fsEl = document.documentElement;
+  const canFs = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen) &&
+    !window.matchMedia('(display-mode: fullscreen)').matches;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function syncFs() {
+    fsBtn.hidden = !canFs;
+    fsBtn.setAttribute('aria-label', isFs() ? 'Exit full screen' : 'Full screen');
+    fsBtn.classList.toggle('on', isFs());
+  }
+  fsBtn.addEventListener('click', async () => {
+    try {
+      if (isFs()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else {
+        await (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl, { navigationUI: 'hide' });
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {});
+      }
+    } catch (e) { /* the browser said no; nothing to do */ }
+  });
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  syncFs();
   $('about-close').addEventListener('click', () => show('ready'));
   $('start').addEventListener('click', startRound);
   $('again').addEventListener('click', startRound);

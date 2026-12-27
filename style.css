@@ -203,3 +203,11 @@ body.storm .levels button.on, body.storm .levels button.on span { background: va
 .tw.t3 { top: 14px; left: 2px; width: 8px; height: 8px; animation-delay: 1.6s; }
 @keyframes twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 30% { opacity: 1; transform: scale(1) rotate(45deg); } }
 @media (prefers-reduced-motion: reduce) { .legend svg .spin, .legend .gold-tap svg, .tw { animation: none; } }
+
+/* Full screen button, top-right corner of the start screen */
+.fs-btn { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.fs-btn[hidden] { display: none; }
+.fs-btn:active { transform: scale(.94); }
+.fs-btn .fs-out, .fs-btn.on .fs-in { display: none; }
+.fs-btn.on .fs-out { display: block; }
