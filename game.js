@@ -193,6 +193,9 @@
   let storm = false;
   let roundMode = 'panic', roundLevel = level;
   let balls = [], pops = [], sparks = [];
+  // Tap log for the leaderboard's bot check: [ms into round, x, y, what was hit, how far off centre, reaction ms]
+  let tapLog = [], goodSeen = 0, goodMissed = 0;
+  const KIND_CODE = { pollen: 1, nectar: 2, gold: 3, red: 4 };
   let score = 0, playT = 0, stormT = 0, spawnT = 0, nextId = 0, shownTime = ROUND_SECONDS;
   let roundToken = null, tokenFailed = false, posted = false, roundBoard = null, roundId = 0;
   let last = performance.now();
@@ -341,6 +344,11 @@
         const a = Math.random() * Math.PI * 2, d = BALLS.gold.r * (0.5 + Math.random() * 0.9);
         sparks.push({ x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: b.vx * 0.15, vy: b.vy * 0.15 + 20, t: 0, life: 0.45 + Math.random() * 0.4, size: 0.7 + Math.random() * 0.7 });
       }
+      const br = BALLS[b.kind].r; // "appeared" = the first moment any part of the ball is on screen
+      if (playing && b.vis === undefined && b.x > -br && b.x < W + br && b.y > -br && b.y < H + br) {
+        b.vis = playT;
+        if (ptsOf(b.kind) > 0) goodSeen++;
+      }
       b.t += dt;
       b.x += (b.vx + wind + Math.sin(b.t * 2 + b.wob) * 40) * dt;
       b.y += b.vy * dt;
@@ -356,9 +364,13 @@
       }
     }
     const roundIsStorm = storm && inRound;
-    balls = balls.filter((b) => (roundIsStorm
-      ? b.x > -150 && b.x < W + 150 && b.y > -150 && b.y < H + 150
-      : b.y > -100 && b.y < H + 250 && b.x > -200 && b.x < W + 200));
+    balls = balls.filter((b) => {
+      const keep = roundIsStorm
+        ? b.x > -150 && b.x < W + 150 && b.y > -150 && b.y < H + 150
+        : b.y > -100 && b.y < H + 250 && b.x > -200 && b.x < W + 200;
+      if (!keep && playing && b.vis !== undefined && ptsOf(b.kind) > 0) goodMissed++;
+      return keep;
+    });
     pops = pops.filter((p) => (p.t += dt) < 0.8);
     sparks = sparks.filter((p) => { p.x += p.vx * dt; p.y += p.vy * dt; return (p.t += dt) < p.life; });
   }
@@ -425,6 +437,12 @@
     for (const b of balls) {
       const d = Math.hypot(b.x - x, b.y - y);
       if (d < BALLS[b.kind].r + HIT_SLOP && d < bestD) { hit = b; bestD = d; }
+    }
+    if (tapLog.length < 2500) {
+      tapLog.push(hit
+        ? [Math.round(playT * 1000), Math.round(x), Math.round(y), KIND_CODE[hit.kind], Math.round(100 * bestD / BALLS[hit.kind].r),
+          hit.vis === undefined ? -1 : Math.round((playT - hit.vis) * 1000)]
+        : [Math.round(playT * 1000), Math.round(x), Math.round(y), 0, -1, -1]);
     }
     if (!hit) return;
     balls = balls.filter((b) => b !== hit);
@@ -524,6 +542,7 @@
 
   function startRound() {
     balls = []; pops = [];
+    tapLog = []; goodSeen = 0; goodMissed = 0;
     score = 0; playT = 0; stormT = 0; spawnT = 0; shownTime = ROUND_SECONDS;
     roundMode = mode(); roundLevel = level;
     roundToken = null; tokenFailed = false; posted = false; roundBoard = null;
@@ -615,9 +634,9 @@
     return res.json();
   }
 
-  async function getBoard(m, lv) {
+  async function getBoard(m, lv, period) {
     await hashReady;
-    const res = await fetch(`${API}?action=top&mode=${m}&level=${lv}&me=${myHash}`);
+    const res = await fetch(`${API}?action=top&mode=${m}&level=${lv}&period=${period || 'week'}&me=${myHash}`);
     const r = await res.json();
     if (!r.ok) throw new Error(r.error || 'bad');
     return r;
@@ -653,11 +672,11 @@
     if (roundBoard) {
       const myBest = roundBoard.myBest || 0;
       const full = roundBoard.count >= (roundBoard.qualify || QUALIFY_SIZE);
-      if (myBest >= score) { note.textContent = `Your posted best on this board is ${myBest}.`; return; }
+      if (myBest >= score) { note.textContent = `Your best this week on this board is ${myBest}.`; return; }
       if (full && score <= roundBoard.cutoff) {
         const shown = roundBoard.top || BOARD_SIZE;
         const need = roundBoard.rows.length >= shown ? roundBoard.rows[shown - 1].score : roundBoard.cutoff;
-        note.textContent = `Top ${shown} needs ${need + 1}. So close!`;
+        note.textContent = `This week's top ${shown} needs ${need + 1}. So close!`;
         return;
       }
     }
@@ -696,10 +715,10 @@
     $('post-btn').disabled = true;
     setMsg('post-msg', 'Posting...');
     try {
-      const r = await apiPost({ action: 'submit', token: roundToken, device, initials, program, team, score });
+      const r = await apiPost({ action: 'submit', token: roundToken, device, initials, program, team, score, log: tapLog, seen: goodSeen, missed: goodMissed });
       if (r && r.ok) {
         posted = true;
-        setMsg('post-msg', r.rank ? `Posted! You're #${r.rank} on ${modeName(roundMode)} L${roundLevel}.` : 'Posted!', 'good');
+        setMsg('post-msg', r.rank ? `Posted! You're #${r.rank} this week on ${modeName(roundMode)} L${roundLevel}.` : 'Posted!', 'good');
       } else {
         $('post-btn').disabled = false;
         setMsg('post-msg', (r && r.error) || 'The leaderboard said no.', 'bad');
@@ -710,7 +729,7 @@
     }
   });
 
-  let boardMode = 'panic', boardLevel = 1, boardFrom = 'ready';
+  let boardMode = 'panic', boardLevel = 1, boardFrom = 'ready', boardPeriod = 'week';
   function openBoard() {
     boardFrom = state === 'over' ? 'over' : 'ready';
     boardMode = boardFrom === 'over' ? roundMode : mode();
@@ -723,18 +742,21 @@
   async function loadBoard() {
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.mode === boardMode));
     document.querySelectorAll('#lvl-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.level === String(boardLevel)));
+    document.querySelectorAll('#period-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.period === boardPeriod));
     $('board-sub').textContent = boardLevel === 'all'
       ? 'Each player\u2019s best on every level, added up'
       : `Level ${boardLevel}: ${LEVELS[boardLevel].name}`;
+    if (boardPeriod === 'week') $('board-sub').textContent += ' · this week (new board every Monday)';
     const list = $('board-list');
     list.innerHTML = '';
     if (!API) { setMsg('board-msg', "The leaderboard isn't set up yet."); return; }
     setMsg('board-msg', 'Loading...');
-    const m = boardMode, lv = boardLevel;
+    const m = boardMode, lv = boardLevel, pd = boardPeriod;
+    const stale = () => m !== boardMode || lv !== boardLevel || pd !== boardPeriod;
     try {
-      const r = await getBoard(m, lv);
-      if (m !== boardMode || lv !== boardLevel) return;
-      if (!r.rows.length) { setMsg('board-msg', 'No scores yet. Be the first!'); return; }
+      const r = await getBoard(m, lv, pd);
+      if (stale()) return;
+      if (!r.rows.length) { setMsg('board-msg', pd === 'week' ? 'No scores yet this week. Be the first!' : 'No scores yet. Be the first!'); return; }
       setMsg('board-msg', '');
       r.rows.forEach((row, i) => {
         const li = document.createElement('li');
@@ -756,7 +778,7 @@
         list.append(li);
       });
     } catch {
-      if (m === boardMode && lv === boardLevel) setMsg('board-msg', "Couldn't load the leaderboard. Check your connection.", 'bad');
+      if (!stale()) setMsg('board-msg', "Couldn't load the leaderboard. Check your connection.", 'bad');
     }
   }
 
@@ -765,6 +787,7 @@
     boardLevel = b.dataset.level === 'all' ? 'all' : Number(b.dataset.level);
     loadBoard();
   }));
+  document.querySelectorAll('#period-tabs button').forEach((b) => b.addEventListener('click', () => { boardPeriod = b.dataset.period; loadBoard(); }));
   document.querySelectorAll('.board-open').forEach((b) => b.addEventListener('click', openBoard));
   $('board-close').addEventListener('click', () => show(boardFrom));
   $('about-open').addEventListener('click', () => show('about'));

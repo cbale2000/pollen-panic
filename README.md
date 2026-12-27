@@ -58,8 +58,12 @@ There is nothing to build and no tools to install. These are plain files:
 
 - Every mode and level has its own board (Panic L1 … L5, Storm L1 … L5) showing the top 25.
 - **All** adds up each player's best score on every level of that mode, so playing all five levels pays off.
-- After a round, the game only offers to post the score if it would reach the top 30 (25 shown, plus 5 spare places)
-  **and** beats that phone's own posted score on that board. Otherwise it just says what score the top 25 needs.
+- **This week / All time:** the board opens on **This week**, which starts fresh every Monday at midnight (Michigan time,
+  `TIME_ZONE` in `Code.gs`). **All time** keeps everyone's best ever. Nothing is deleted on Monday; every score stays in the sheet.
+- **One entry per phone:** each board shows a phone's best score once. A newer, higher score from the same phone replaces
+  its older one; a lower one isn't accepted.
+- After a round, the game only offers to post the score if it would reach this week's top 30 (25 shown, plus 5 spare
+  places) **and** beats that phone's own score on that board this week. Otherwise it just says what score the top 25 needs.
   The script checks the same thing, so the sheet doesn't fill up with scores nobody can see.
 
 ## 1. Try it on your PC
@@ -99,6 +103,17 @@ sheet's web address (the part between `/d/` and `/edit`). Your current leaderboa
 - Each phone can start a round at most once every 5 seconds and post at most once every 25 seconds. Everyone together can post up to 60 scores a minute.
 - Initials must be exactly 2 letters or numbers. To block a pair, add it to `BLOCKED_INITIALS` near the top of `Code.gs`.
 - The board shows each phone's best score once, so one person can't fill the list.
+- **Bot check:** the game sends a list of every tap (when, where, what it hit, how far from the ball's centre, and how long
+  after the ball appeared). The script re-adds the score from that list (a mismatch is rejected) and looks for machine-like
+  play. Fast tapping alone is fine, since several fingers is allowed. A score is flagged when it is:
+  - fast (over 6 hits a second) **and** at least 95% accurate **and** letting almost nothing get away, or
+  - reacting faster than a person can (typical reaction under 150 ms over 30+ hits), or
+  - showing 2 or more of: no misses at all, dead-centre taps, the same reaction time every time, perfectly even rhythm,
+    reactions under 180 ms, or catching every scoring ball.
+
+  A flagged score is saved but hidden from the board, with the reason in the **Flag** column of the Scores tab. The player
+  just sees "Posted!". If it was a real player, clear the Flag cell and the score appears within 30 seconds. The limits are
+  in `BOT` near the top of `Code.gs`.
 - None of this stops a determined programmer. It keeps casual cheating out. To remove a score, delete its row in the **Scores** tab.
   The board refreshes within 30 seconds.
 
