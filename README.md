@@ -107,9 +107,9 @@ sheet's web address (the part between `/d/` and `/edit`). Your current leaderboa
   after the ball appeared). The script re-adds the score from that list (a mismatch is rejected) and looks for machine-like
   play. Fast tapping alone is fine, since several fingers is allowed. A score is flagged when it is:
   - fast (over 6 hits a second) **and** at least 95% accurate **and** letting almost nothing get away, or
-  - reacting faster than a person can (typical reaction under 150 ms over 30+ hits), or
+  - reacting faster than a person can (typical reaction under 200 ms over 30+ hits), or
   - showing 2 or more of: no misses at all, dead-centre taps, the same reaction time every time, perfectly even rhythm,
-    reactions under 180 ms, or catching every scoring ball.
+    reactions under 250 ms, or catching every scoring ball.
 
   A flagged score is saved but hidden from the board, with the reason in the **Flag** column of the Scores tab. The player
   just sees "Posted!". If it was a real player, clear the Flag cell and the score appears within 30 seconds. The limits are
